@@ -3,7 +3,7 @@ name = "xmip-core-transport-ethernet-ip"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-repository = "https://github.com/IlleNilsson/xmip-core-transport-ethernet-ip"
+repository = "https://github.com/xmip-io/xmip-core-transport-ethernet-ip"
 description = "EtherNet/IP transport: ODVA encapsulation over TCP — RegisterSession, SendRRData with common packet format items, CIP explicit messaging that gets or sets an assembly attribute carrying the Stream. A xmip-core-transport technology."
 publish.workspace = true
 
