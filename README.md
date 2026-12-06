@@ -1,10 +1,10 @@
 # xmip-core-transport-ethernet-ip
 
-EtherNet/IP transport: ODVA encapsulation over TCP — RegisterSession, SendRRData with common packet format items, CIP explicit messaging that gets or sets an assembly attribute carrying the Stream. A technology of [xmip-core-transport](https://github.com/xmip-io/xmip-core-transport).
+EtherNet/IP (Ethernet Industrial Protocol), CIP (Common Industrial Protocol) encapsulated on TCP (Transmission Control Protocol): one assembly instance's data attribute is one Stream. A Receive Location reads it with a `Get_Attribute_Single` and a Send Location writes it with a `Set_Attribute_Single`, each one explicit message in a `SendRRData` with common packet format items; both connect as a scanner to the adapter their address names. A technology of [xmip-core-transport](https://github.com/xmip-io/xmip-core-transport).
 
-A Receive Location gets, and a Send Location sets, on a session registered once per adapter and kept (`transport::Pool`); one the adapter closed is replaced. Until 2026-09-28 every receive and every send registered and unregistered.
+Both sides get and set on a session registered once per adapter and kept (`transport::Pool`); one the adapter closed is replaced. The carrier is the tcp technology's. A target is `enip://host:44818/<instance>` for another instance, read by `net::Target` in [xmip-core-library-net](https://github.com/xmip-io/xmip-core-library-net), or `host:port` for the Location's own `instance`. The origin URI names the adapter and the assembly: `enip://host:44818/assembly/100`.
 
-A send target is read by `net::Target` in [xmip-core-library-net](https://github.com/xmip-io/xmip-core-library-net), the one reading of a URI every technology calls: scheme, authority, path and decoded query. Until 2026-09-28 it was read through the transport capability's `socket::target`, which split it on its first slash and left the query in the path.
+One set carries at most 65,511 bytes (`CEILING`): the encapsulation's length is sixteen bits and the protocol has no segments, so a larger Stream is refused in words. `Adapter` is one session's worth of adapter holding assemblies as bytes, the far end of the tests and the loopback.
 
 ## Acknowledgement
 
@@ -13,9 +13,24 @@ nothing at the adapter. Its verdict therefore has nothing to tell the adapter,
 whichever it is: a receive cycle that did not complete loses nothing, and the
 next get reads the assembly again. The data arrives whole.
 
+## Security
+
+- **The wire.** In the clear both ways: each side connects to the adapter on plain TCP.
+- **What it presents.** Nothing. A Location naming a `secret` is refused as the node starts.
+- **Not spoken yet.** CIP Security, TLS (Transport Layer Security) under CIP's own profile; open problem 278.
+
+## Not built yet
+
+- Implicit I/O (input and output), the cyclic exchange over UDP (User Datagram Protocol): only explicit messages over TCP are spoken.
+
 ## The declaration
 
-What a Location of this technology is configured with is two `const`s in its `declaration` module, `src/declaration.rs`, beside the code, which `Configured` reads (ADR-0064, amendment 2026-11-26): `declaration::SETTINGS`, `instance` and `timeout`, and `SCHEMES`, `enip`. The assembly instance `instance` defaults to, `DEFAULT_INSTANCE`, is there too, and the code reads it from there. Built with its `declaration` feature alone (`--no-default-features --features declaration`), the crate is those and nothing more: its code and every crate the code is built on — the tcp technology it rides on among them — are behind the default feature. So the library the surfaces load carries it without the code, through the gathering crate xmip-core-declaration (open problem 48), and the language server and the desktop suggest and check an `EtherNet/IP` Location's settings though no node in their process loaded the technology. `test/Declaration.Test.ps1` in the estate holds that the declaration builds nothing the transport capability does not.
+`src/declaration.rs` declares the settings below and the scheme `enip`, which `Configured` reads; the crate builds with its `declaration` feature alone, as the capability's guide says: [The declaration](https://github.com/xmip-io/xmip-core-transport/blob/main/doc/adding-a-transport.md#the-declaration). The default assembly instance, `DEFAULT_INSTANCE`, is declared there, and the code reads it from there.
+
+| setting | side | default | what it sets |
+| --- | --- | --- | --- |
+| `instance` | both | `100` | the assembly instance read or written |
+| `timeout` | both | optional | how long a peer stalled mid-message is waited on; unbounded if absent |
 
 ## Verification
 
